@@ -1,5 +1,5 @@
 """
-Micro Transformer for PII sequence labeling (paper §3.2.1).
+Micro Transformer for PII sequence labeling (Section 3.2.1).
 Few layers, small hidden size, few heads - suitable for on-device inference.
 """
 import math

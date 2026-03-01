@@ -1,5 +1,5 @@
 """
-Tiny CNN for sensitive content recognition (paper §3.1.1).
+Tiny CNN for sensitive content recognition (Section 3.1.1).
 Uses depthwise separable convolution to minimize parameters and compute.
 Classes: face, screen, ID, non-sensitive.
 """

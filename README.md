@@ -1,6 +1,6 @@
 # MCS Quantitative Distillation
 
-Lightweight privacy-filtering framework based on the paper *Research on Privacy Filtering and Effort Balance of Mobile Crowd Sensing Data Based on Quantitative Distillation Algorithm*. It supports **image sensitive-content recognition** and **text PII recognition** in mobile crowd sensing (MCS) and balances **privacy protection** with **user effort** on the device.
+**Source code** for the paper *Research on Privacy Filtering and Effort Balance of Mobile Crowd Sensing Data Based on Quantitative Distillation Algorithm* (Mobile Crowd Sensing: Balancing Privacy and Effort via Quantitative Distillation). This repository contains the lightweight privacy-filtering framework supporting **image sensitive-content recognition** and **text PII recognition** in mobile crowd sensing (MCS), and the **effort balance** evaluation described in the paper.
 
 ## Overview
 
@@ -84,7 +84,7 @@ python scripts/train_image.py --data_root ./data/images --epochs 30 --prune_rati
 python scripts/train_text.py --train_file data/conll2003/train.txt --eval_file data/conll2003/valid.txt --teacher_model bert-base-uncased
 ```
 
-- BERT teacher + Micro Transformer student with distillation as in the paper; checkpoint saved to `checkpoints/text/student_distill.pt`.
+- BERT teacher + Micro Transformer student (knowledge distillation); checkpoint saved to `checkpoints/text/student_distill.pt`.
 
 ### Measure effort (time and energy)
 
@@ -95,10 +95,12 @@ python scripts/measure_effort.py --model_type text --checkpoint checkpoints/text
 
 - Reports average inference time (ms) and estimated energy (mJ) from P_cpu.
 
-## Reference
+## Citation
 
-Paper: *Mobile Crowd Sensing: Balancing Privacy and Effort via Quantitative Distillation* (PET-style). This implementation covers the image Tiny CNN + pruning + quantization, text BERT→Micro Transformer distillation, and effort measurement parts.
+If you use this code, please cite our paper:
+
+*Mobile Crowd Sensing: Balancing Privacy and Effort via Quantitative Distillation* (Research on Privacy Filtering and Effort Balance of Mobile Crowd Sensing Data Based on Quantitative Distillation Algorithm).
 
 ## License
 
-Use the license indicated by the paper and this project (e.g. CC BY 4.0).
+See the license file or the paper for terms (e.g. CC BY 4.0).

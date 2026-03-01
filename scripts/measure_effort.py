@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure inference time and estimated energy for image/text models (paper §3.3)."""
+"""Measure inference time and estimated energy for image/text models (Section 3.3)."""
 import sys
 import argparse
 from pathlib import Path

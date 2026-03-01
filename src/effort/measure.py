@@ -1,5 +1,5 @@
 """
-Effort balance measurement (paper §3.3).
+Effort balance measurement (Section 3.3).
 T_overhead = T_process - T_baseline
 E_overhead ≈ P_cpu * T_process + E_other - E_baseline
 """
@@ -32,7 +32,7 @@ def measure_overhead(baseline_sec: float = 0.0):
 def run_and_measure_time(fn: Callable[[], Any], baseline_sec: float = 0.0) -> tuple:
     """
     Run fn once and return (T_process_sec, T_overhead_sec).
-    T_overhead = T_process - T_baseline (paper §3.3).
+    T_overhead = T_process - T_baseline (Section 3.3).
     """
     t0 = time.perf_counter()
     fn()

@@ -1,5 +1,5 @@
 """
-8-bit integer quantization for Tiny CNN (paper §3.1.3).
+8-bit integer quantization for Tiny CNN (Section 3.1.3).
 X_int8 = clamp(round((X_fp32 - zero) / scale), -128, 127)
 De-quantization: X_fp32 = (X_int8 - zero_int8) * scale
 Uses PyTorch static post-training quantization.

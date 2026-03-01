@@ -1,5 +1,5 @@
 """
-PII recognition: knowledge distillation from BERT teacher to micro Transformer student (paper §3.2.2).
+PII recognition: knowledge distillation from BERT teacher to micro Transformer student (Section 3.2.2).
 L_student = α * L_KD + (1-α) * L_CE
 Soft labels with temperature τ.
 """

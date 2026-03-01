@@ -1,1 +1,1 @@
-# Effort balance: T_overhead, E_overhead (paper §3.3)
+# Effort balance: T_overhead, E_overhead (Section 3.3)

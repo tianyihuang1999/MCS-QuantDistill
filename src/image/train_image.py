@@ -1,5 +1,5 @@
 """
-Train Tiny CNN for image sensitive content recognition (paper §3.1).
+Train Tiny CNN for image sensitive content recognition (Section 3.1).
 Steps: 1) Train base model (cross-entropy), 2) Channel pruning, 3) Fine-tune, 4) Optional INT8 quantization.
 """
 import argparse

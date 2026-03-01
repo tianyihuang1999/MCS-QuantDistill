@@ -1,4 +1,4 @@
-# MCS Quantitative Distillation - default config (paper settings)
+# MCS Quantitative Distillation - default config (experiment settings from the paper)
 
 # Image: Tiny CNN + pruning + INT8
 image:
@@ -25,7 +25,7 @@ text:
   batch_size: 16
   lr: 5.0e-5
 
-# Effort (paper §3.3): T_overhead, E_overhead
+# Effort (§3.3): T_overhead, E_overhead
 effort:
   baseline_time_sec: 0.0
   p_cpu_watts: 2.0

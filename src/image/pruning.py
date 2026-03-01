@@ -1,5 +1,5 @@
 """
-Channel pruning based on L1-norm of filters (paper §3.1.2).
+Channel pruning based on L1-norm of filters (Section 3.1.2).
 Γ_i = ||W_i||_1; prune the fraction of filters with smallest Γ_i.
 Tailored for TinyCNN: prune pointwise conv output channels in each block.
 """
@@ -18,7 +18,7 @@ def compute_filter_l1(weight: torch.Tensor) -> torch.Tensor:
 
 def prune_tiny_cnn(model: TinyCNN, prune_ratio: float) -> TinyCNN:
     """
-    Prune TinyCNN by L1-norm channel pruning (paper §3.1.2).
+    Prune TinyCNN by L1-norm channel pruning (Section 3.1.2).
     Prunes output channels of each DepthwiseSeparableConv2d pointwise layer.
     Returns a new model; run fine-tuning after.
     """
