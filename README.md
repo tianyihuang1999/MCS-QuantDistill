@@ -1,0 +1,104 @@
+# MCS Quantitative Distillation
+
+Lightweight privacy-filtering framework based on the paper *Research on Privacy Filtering and Effort Balance of Mobile Crowd Sensing Data Based on Quantitative Distillation Algorithm*. It supports **image sensitive-content recognition** and **text PII recognition** in mobile crowd sensing (MCS) and balances **privacy protection** with **user effort** on the device.
+
+## Overview
+
+1. **Image privacy filtering (§3.1)**
+   - **Tiny CNN**: Lightweight convolutional network (depthwise separable convolutions), 4 classes: face / screen / ID / non-sensitive.
+   - **Channel pruning**: Remove a fraction of channels with smallest L1 norm Γ_i = ‖W_i‖_1, then fine-tune.
+   - **8-bit integer quantization**: Post-training static quantization (INT8) to reduce latency and storage.
+
+2. **Text PII recognition (§3.2)**
+   - **Teacher**: BERT (e.g. `bert-base-uncased`) for sequence labeling.
+   - **Student**: Micro Transformer (few layers, small hidden size, few heads).
+   - **Knowledge distillation**: Soft labels with temperature τ; loss L = α·L_KD + (1−α)·L_CE.
+
+3. **Effort balance (§3.3)**
+   - T_overhead = T_process − T_baseline
+   - E_overhead ≈ P_cpu · T_process − E_baseline
+   - Use `src/effort/measure.py` to measure inference time and estimate energy.
+
+## Project structure
+
+```
+MCS-QuantDistill/
+├── config/
+│   └── default.yaml       # Default hyperparameters
+├── scripts/
+│   ├── train_image.py     # Train image model (Tiny CNN → prune → fine-tune → optional INT8)
+│   ├── train_text.py      # Train text model (BERT teacher → student distillation)
+│   └── measure_effort.py   # Measure inference time and energy
+├── src/
+│   ├── models/
+│   │   ├── tiny_cnn.py           # Tiny CNN
+│   │   └── micro_transformer.py  # Micro Transformer (sequence labeling)
+│   ├── image/
+│   │   ├── dataset.py      # Image dataset (class subdirs)
+│   │   ├── pruning.py     # L1 channel pruning
+│   │   ├── quantization.py # INT8 quantization
+│   │   └── train_image.py  # Image training pipeline
+│   ├── text/
+│   │   ├── dataset.py      # CoNLL-format loader
+│   │   ├── dataset_bert.py # BERT-tokenized CoNLL data
+│   │   └── distill_train.py # Distillation training
+│   └── effort/
+│       └── measure.py     # Time/energy measurement
+├── requirements.txt
+└── README.md
+```
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+```
+
+Main dependencies: `torch`, `torchvision`, `transformers`, `datasets`.
+
+## Data
+
+### Image
+
+- Directory layout: `data/images/face/`, `data/images/screen/`, `data/images/ID/`, `data/images/non_sensitive/`, with images in the corresponding class folder.
+- Compatible with a PASCAL VOC subset or custom 4-class labeled data.
+
+### Text (CoNLL-2003 style)
+
+- One token per line; blank line = end of sentence; last column = label (e.g. B-PER, I-PER, O).
+- Place `train.txt` and `valid.txt` under e.g. `data/conll2003/`.
+
+## Usage
+
+### Train image model
+
+```bash
+python scripts/train_image.py --data_root ./data/images --epochs 30 --prune_ratio 0.4 --quantize
+```
+
+- Outputs: `checkpoints/image/tiny_cnn_fp32.pt`, `tiny_cnn_pruned.pt`, and with `--quantize` also INT8-related weights.
+
+### Train text PII model (distillation)
+
+```bash
+python scripts/train_text.py --train_file data/conll2003/train.txt --eval_file data/conll2003/valid.txt --teacher_model bert-base-uncased
+```
+
+- BERT teacher + Micro Transformer student with distillation as in the paper; checkpoint saved to `checkpoints/text/student_distill.pt`.
+
+### Measure effort (time and energy)
+
+```bash
+python scripts/measure_effort.py --model_type image --checkpoint checkpoints/image/tiny_cnn_pruned.pt --p_cpu_watts 2.0
+python scripts/measure_effort.py --model_type text --checkpoint checkpoints/text/student_distill.pt
+```
+
+- Reports average inference time (ms) and estimated energy (mJ) from P_cpu.
+
+## Reference
+
+Paper: *Mobile Crowd Sensing: Balancing Privacy and Effort via Quantitative Distillation* (PET-style). This implementation covers the image Tiny CNN + pruning + quantization, text BERT→Micro Transformer distillation, and effort measurement parts.
+
+## License
+
+Use the license indicated by the paper and this project (e.g. CC BY 4.0).

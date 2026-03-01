@@ -1,0 +1,31 @@
+# MCS Quantitative Distillation - default config (paper settings)
+
+# Image: Tiny CNN + pruning + INT8
+image:
+  num_classes: 4  # face, screen, ID, non_sensitive
+  input_size: 224
+  base_channels: 32
+  num_blocks: 4
+  prune_ratio: 0.4
+  epochs: 30
+  finetune_epochs: 10
+  batch_size: 32
+  lr: 1.0e-3
+
+# Text: BERT teacher -> micro Transformer student
+text:
+  teacher_model: bert-base-uncased
+  d_model: 256
+  nhead: 4
+  num_layers: 3
+  max_len: 128
+  temperature: 4.0
+  alpha: 0.5
+  epochs: 5
+  batch_size: 16
+  lr: 5.0e-5
+
+# Effort (paper §3.3): T_overhead, E_overhead
+effort:
+  baseline_time_sec: 0.0
+  p_cpu_watts: 2.0
