@@ -6,7 +6,7 @@ Tailored for TinyCNN: prune pointwise conv output channels in each block.
 import torch
 import torch.nn as nn
 import copy
-from typing import List
+from typing import List, Optional
 
 from ..models.tiny_cnn import TinyCNN, DepthwiseSeparableConv2d
 
@@ -26,12 +26,9 @@ def prune_tiny_cnn(model: TinyCNN, prune_ratio: float) -> TinyCNN:
     model = copy.deepcopy(model)
     # Work on features: blocks of (DepthwiseSeparableConv2d, BatchNorm2d, ReLU)
     new_modules: List[nn.Module] = []
-    prev_keep: List[int] = None  # indices to keep from previous block output
-    num_blocks = len([m for m in model.features if isinstance(m, DepthwiseSeparableConv2d)])
-
-    idx = 0
-    i_block = 0
+    prev_keep: Optional[List[int]] = None  # indices to keep from previous block output
     feats = list(model.features)
+    idx = 0
     while idx < len(feats):
         m = feats[idx]
         if isinstance(m, DepthwiseSeparableConv2d):
@@ -43,18 +40,21 @@ def prune_tiny_cnn(model: TinyCNN, prune_ratio: float) -> TinyCNN:
             _, remove_idx = torch.topk(gamma, k_remove, largest=False)
             keep_idx = [i for i in range(n_out) if i not in remove_idx.tolist()]
 
-            # If previous block was pruned, slice this block's depthwise input to prev_keep
             dw = m.depthwise
             if prev_keep is not None:
+                w = dw.weight.data.clone()
+                keep = torch.as_tensor(prev_keep, device=w.device)
                 new_dw = nn.Conv2d(
                     len(prev_keep), len(prev_keep), dw.kernel_size,
                     stride=dw.stride, padding=dw.padding, groups=len(prev_keep)
-                ).to(dw.weight.device)
-                new_dw.weight.data = dw.weight.data[prev_keep][:, prev_keep].clone()
-                new_dw.bias.data = dw.bias.data[prev_keep].clone() if dw.bias is not None else None
+                ).to(w.device)
+                new_dw.weight.data = w[keep][:, keep].clone()
+                new_dw.bias.data = dw.bias.data[keep].clone() if dw.bias is not None else None
                 m.depthwise = new_dw
                 new_pw = nn.Conv2d(len(prev_keep), len(keep_idx), 1).to(pw.weight.device)
-                new_pw.weight.data = pw.weight.data[keep_idx][:, prev_keep].clone()
+                keep_t = torch.as_tensor(keep_idx, device=pw.weight.device)
+                prev_t = torch.as_tensor(prev_keep, device=pw.weight.device)
+                new_pw.weight.data = pw.weight.data[keep_t][:, prev_t].clone()
                 new_pw.bias.data = pw.bias.data[keep_idx].clone() if pw.bias is not None else None
                 m.pointwise = new_pw
             else:
@@ -63,7 +63,6 @@ def prune_tiny_cnn(model: TinyCNN, prune_ratio: float) -> TinyCNN:
                 new_pw.bias.data = pw.bias.data[keep_idx].clone() if pw.bias is not None else None
                 m.pointwise = new_pw
 
-            # Prune following BN
             bn = feats[idx + 1]
             if isinstance(bn, nn.BatchNorm2d):
                 new_bn = nn.BatchNorm2d(len(keep_idx)).to(bn.weight.device)
@@ -73,13 +72,12 @@ def prune_tiny_cnn(model: TinyCNN, prune_ratio: float) -> TinyCNN:
                 new_bn.running_var = bn.running_var[keep_idx].clone()
                 new_modules.append(m)
                 new_modules.append(new_bn)
-                new_modules.append(feats[idx + 2])  # ReLU
+                new_modules.append(feats[idx + 2])
                 idx += 3
             else:
                 new_modules.append(m)
                 idx += 1
             prev_keep = keep_idx
-            i_block += 1
             continue
         idx += 1
 

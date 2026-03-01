@@ -28,33 +28,43 @@ MCS-QuantDistill/
 ├── scripts/
 │   ├── train_image.py     # Train image model (Tiny CNN → prune → fine-tune → optional INT8)
 │   ├── train_text.py      # Train text model (BERT teacher → student distillation)
-│   └── measure_effort.py   # Measure inference time and energy
+│   └── measure_effort.py  # Measure inference time and energy
 ├── src/
+│   ├── config.py          # YAML config loader
 │   ├── models/
-│   │   ├── tiny_cnn.py           # Tiny CNN
-│   │   └── micro_transformer.py  # Micro Transformer (sequence labeling)
+│   │   ├── tiny_cnn.py
+│   │   └── micro_transformer.py
 │   ├── image/
-│   │   ├── dataset.py      # Image dataset (class subdirs)
+│   │   ├── dataset.py     # Image dataset (class subdirs, optional train/val split)
 │   │   ├── pruning.py     # L1 channel pruning
-│   │   ├── quantization.py # INT8 quantization
-│   │   └── train_image.py  # Image training pipeline
+│   │   ├── quantization.py
+│   │   └── train_image.py
 │   ├── text/
-│   │   ├── dataset.py      # CoNLL-format loader
-│   │   ├── dataset_bert.py # BERT-tokenized CoNLL data
-│   │   └── distill_train.py # Distillation training
+│   │   ├── dataset.py     # CoNLL-format loader
+│   │   ├── dataset_bert.py
+│   │   └── distill_train.py
 │   └── effort/
-│       └── measure.py     # Time/energy measurement
+│       └── measure.py
+├── pyproject.toml
 ├── requirements.txt
 └── README.md
 ```
 
 ## Setup
 
+From the repo root:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-Main dependencies: `torch`, `torchvision`, `transformers`, `datasets`.
+Or install the package in editable mode (so `src` is on the path):
+
+```bash
+pip install -e .
+```
+
+Main dependencies: `torch`, `torchvision`, `transformers`, `pyyaml`, `Pillow`.
 
 ## Data
 
@@ -73,10 +83,11 @@ Main dependencies: `torch`, `torchvision`, `transformers`, `datasets`.
 ### Train image model
 
 ```bash
-python scripts/train_image.py --data_root ./data/images --epochs 30 --prune_ratio 0.4 --quantize
+python scripts/train_image.py --data_root ./data/images --epochs 30 --prune_ratio 0.4 --val_ratio 0.2 --quantize
 ```
 
-- Outputs: `checkpoints/image/tiny_cnn_fp32.pt`, `tiny_cnn_pruned.pt`, and with `--quantize` also INT8-related weights.
+- Use `--val_ratio 0.2` for an 80/20 train/validation split from the same directory (default). Use `--val_ratio 0` to use all data for both train and val.
+- Outputs: `checkpoints/image/tiny_cnn_fp32.pt`, `tiny_cnn_pruned.pt`, and with `--quantize` also INT8 weights.
 
 ### Train text PII model (distillation)
 

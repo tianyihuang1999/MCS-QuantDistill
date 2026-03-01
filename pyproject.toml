@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcs-quant-distill"
+version = "0.1.0"
+description = "Lightweight privacy filtering for mobile crowd sensing (quantitative distillation)"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "CC-BY-4.0" }
+dependencies = [
+    "torch>=2.0.0",
+    "torchvision>=0.15.0",
+    "numpy>=1.24.0",
+    "transformers>=4.30.0",
+    "datasets>=2.14.0",
+    "tqdm>=4.65.0",
+    "pyyaml>=6.0",
+    "Pillow>=9.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src", "src.*"]

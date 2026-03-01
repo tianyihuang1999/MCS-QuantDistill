@@ -4,8 +4,8 @@ L_student = α * L_KD + (1-α) * L_CE
 Soft labels with temperature τ.
 """
 import argparse
+import logging
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 from pathlib import Path
@@ -13,6 +13,9 @@ from pathlib import Path
 from transformers import AutoModelForTokenClassification, AutoTokenizer
 
 from ..models.micro_transformer import MicroTransformerForTokenClassification
+
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+logger = logging.getLogger(__name__)
 
 
 def distillation_loss(
@@ -54,6 +57,23 @@ def distillation_loss(
     return alpha * L_KD + (1 - alpha) * L_CE
 
 
+@torch.no_grad()
+def evaluate_token_accuracy(model: torch.nn.Module, loader: DataLoader, device: torch.device, num_labels: int) -> float:
+    """Token-level accuracy (excluding padding)."""
+    model.eval()
+    correct, total = 0, 0
+    for batch in loader:
+        input_ids = batch["input_ids"].to(device)
+        attention_mask = batch["attention_mask"].to(device)
+        labels = batch["labels"].to(device)
+        logits = model(input_ids, attention_mask)
+        pred = logits.argmax(dim=-1)
+        mask = labels >= 0
+        correct += ((pred == labels) & mask).sum().item()
+        total += mask.sum().item()
+    return correct / total if total else 0.0
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--train_file", type=str, default="data/conll2003/train.txt", help="CoNLL train path")
@@ -76,7 +96,7 @@ def main():
     save_dir.mkdir(parents=True, exist_ok=True)
 
     if not Path(args.train_file).exists():
-        print("No CoNLL data. Place train.txt (CoNLL-2003 format) at e.g. data/conll2003/train.txt and re-run.")
+        logger.error("No CoNLL data. Place train.txt (CoNLL-2003 format) at e.g. data/conll2003/train.txt and re-run.")
         return
 
     tokenizer = AutoTokenizer.from_pretrained(args.teacher_model)
@@ -103,6 +123,8 @@ def main():
 
     for ep in range(args.epochs):
         student.train()
+        epoch_loss = 0.0
+        n_batches = 0
         for batch in train_loader:
             input_ids = batch["input_ids"].to(device)
             attention_mask = batch["attention_mask"].to(device)
@@ -118,8 +140,13 @@ def main():
             )
             loss.backward()
             opt.step()
-        print(f"Epoch {ep+1} loss={loss.item():.4f}")
+            epoch_loss += loss.item()
+            n_batches += 1
+        avg_loss = epoch_loss / n_batches if n_batches else 0.0
+        eval_acc = evaluate_token_accuracy(student, eval_loader, device, num_labels)
+        logger.info("Epoch %d/%d loss=%.4f eval_token_acc=%.4f", ep + 1, args.epochs, avg_loss, eval_acc)
     torch.save({"student": student.state_dict(), "label2id": label2id}, save_dir / "student_distill.pt")
+    logger.info("Saved student_distill.pt")
 
 
 if __name__ == "__main__":
